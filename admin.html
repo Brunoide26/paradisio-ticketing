@@ -741,6 +741,17 @@
     selectedIds.clear(); renderCurrentView(getSearchFilteredTickets());
   };
 
+  // Confirmación reforzada para los envíos de QR: además de aceptar, hay que
+  // escribir ENVIAR en mayúsculas. Evita que un clic o un Enter por error
+  // mande correos (cada envío es irreversible y gasta la cuota diaria).
+  window.confirmTyped = function(message, word){
+    word = word || 'ENVIAR';
+    const typed = prompt(message + '\n\n⚠️ Para confirmar escribe en MAYÚSCULAS: ' + word + '\n(Cancelar o cualquier otra cosa = no se envía nada)');
+    if (typed === null) return false;
+    if (typed.trim() !== word) { alert('No coincide con "' + word + '". No se envió nada.'); return false; }
+    return true;
+  };
+
   async function sendQrs(btn, total, ids){
     const progress = document.getElementById('fe-send-progress');
     const label = btn.textContent;
@@ -785,7 +796,7 @@
     if (!chosen.length) return;
     const names = chosen.slice(0, 8).map(t => '• ' + t.name + ' (' + (t.email || 'correo del comprador') + ')' + (t.pending ? '' : oldQr(t) ? ' · tenía QR del ' + t.movedFrom : ' · reenvío')).join('\n') + (chosen.length > 8 ? '\n… y ' + (chosen.length - 8) + ' más' : '');
     const resends = chosen.filter(t => !t.pending && !oldQr(t)).length;
-    if (!confirm('¿Enviar el QR SOLO a estas ' + chosen.length + ' personas?\n\n' + names + '\n\nA nadie más le llega. Cada una queda aprobada al recibirlo.' + (resends ? '\n' + resends + ' ya tenían su QR: les llega de nuevo el mismo (el anterior sigue sirviendo).' : ''))) return;
+    if (!confirmTyped('¿Enviar el QR SOLO a estas ' + chosen.length + ' personas?\n\n' + names + '\n\nA nadie más le llega. Cada una queda aprobada al recibirlo.' + (resends ? '\n' + resends + ' ya tenían su QR: les llega de nuevo el mismo (el anterior sigue sirviendo).' : ''))) return;
     await sendQrs(this, chosen.length, chosen.map(t => t.id));
   };
 
@@ -855,7 +866,7 @@
   document.getElementById('fe-send-btn').onclick = async function(){
     const pending = allTickets.filter(t => ['promo', 'paid', 'table'].includes(t.type) && t.pending && !t.voided).length;
     if (!pending) return;
-    if (!confirm('¿Enviar el QR a TODOS los ' + pending + ' registrados pendientes (no solo a los marcados)? Cada uno queda aprobado al recibirlo.')) return;
+    if (!confirmTyped('¿Enviar el QR a TODOS los ' + pending + ' registrados pendientes (no solo a los marcados)? Cada uno queda aprobado al recibirlo.')) return;
     await sendQrs(this, pending, null);
   };
 
@@ -972,7 +983,7 @@
     const targets = allTickets.filter(t => !t.voided && (t.email || t.orderId) && t.emailStatus === 'failed' && (t.pending || !t.emailSentAt));
     if (!targets.length) { alert('No hay correos que hayan fallado en esta fecha.'); return; }
     const preview = targets.slice(0, 8).map(t => '• ' + t.name).join('\n') + (targets.length > 8 ? '\n… y ' + (targets.length - 8) + ' más' : '');
-    if (!confirm(`Reenviar el QR SOLO a las ${targets.length} persona(s) cuyo correo falló ("No salió")?\n\n${preview}`)) return;
+    if (!confirmTyped(`Reenviar el QR SOLO a las ${targets.length} persona(s) cuyo correo falló ("No salió")?\n\n${preview}`)) return;
     const btn = this; btn.disabled = true;
     let ok = 0, fail = 0, lastReason = '';
     for (let i = 0; i < targets.length; i++) {

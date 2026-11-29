@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Paradisio by Jägermeister</title>
+<title>Opening Paradisio Club by Kick The Rules</title>
 <meta name="description" content="Lima's finest party series. Algunos sábados al mes. Join the club." />
 
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://paradisioclub.com/" />
-<meta property="og:title" content="Paradisio by Jägermeister" />
+<meta property="og:title" content="Opening Paradisio Club by Kick The Rules" />
 <meta property="og:description" content="Entradas, mesas y free entry con invitación." />
 <meta property="og:image:alt" content="Paradisio" />
 <meta property="og:image" content="https://paradisioclub.com/og-paradisio.png" />
@@ -66,7 +66,7 @@
   .backdrop { display:none; }
   .grid { display:block; }
   @media (min-width:900px) {
-    .backdrop { display:block; position:fixed; inset:0; z-index:-1; background:url('/flyer-jager.jpg') center/cover; filter:blur(40px) brightness(.25) saturate(.6); transform:scale(1.15); }
+    .backdrop { display:block; position:fixed; inset:0; z-index:-1; background:url('/flyer-opening.jpg') center/cover; filter:blur(40px) brightness(.25) saturate(.6); transform:scale(1.15); }
     .grid { display:grid; grid-template-columns:400px 1fr; gap:56px; padding:40px 32px 0; align-items:start; }
     .side { position:sticky; top:94px; }
   }
@@ -324,10 +324,10 @@
       <!-- Columna del flyer -->
       <aside class="side">
         <div class="flyer has-image" id="flyer">
-          <img class="flyer-photo" id="flyer-photo" src="/flyer-jager.jpg" alt="Paradisio by Jägermeister · Sábado 14 de noviembre · Catalino Miranda 162 · Jonathan Gershman, Sandro Rodriguez, Alonsoo" width="1080" height="1350" fetchpriority="high" />
+          <img class="flyer-photo" id="flyer-photo" src="/flyer-opening.jpg" alt="Opening Paradisio Club by Kick The Rules · Sábado 5 de diciembre · Catalino Miranda 162 · Desde las 11 PM" width="1080" height="1350" fetchpriority="high" />
           <div class="flyer-inner">
             <img class="flyer-logo" src="/logo-script-white.png" alt="Paradisio" width="1200" height="388" />
-            <p class="flyer-by">by Jägermeister</p>
+            <p class="flyer-by">by Kick The Rules</p>
             <p class="cap flyer-date" id="flyer-date">&nbsp;</p>
           </div>
         </div>
@@ -344,7 +344,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 11v9h14v-9"/></svg>Compartir
           </button>
         </div>
-        <h1 class="title">Paradisio<em>by Jägermeister</em></h1>
+        <h1 class="title">Opening Paradisio Club<em>by Kick The Rules</em></h1>
         <div class="venue">
           <p id="venue">Barranco, Lima</p>
           <a class="pill-btn" id="maps-btn" href="#" target="_blank" rel="noopener">
@@ -806,7 +806,7 @@
   $('share-btn').addEventListener('click', async () => {
     const url = location.origin + '/' + (ref ? '?ref=' + ref : '');
     try {
-      if (navigator.share) await navigator.share({ title: 'Paradisio by Jägermeister', url });
+      if (navigator.share) await navigator.share({ title: 'Opening Paradisio Club by Kick The Rules', url });
       else { await navigator.clipboard.writeText(url); $('share-btn').lastChild.textContent = 'Link copiado'; }
     } catch (e) {}
   });

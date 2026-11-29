@@ -315,7 +315,7 @@
           <button class="btn btn-ghost" id="portal-copy-users">Copiar todos los accesos</button>
           <button class="btn btn-ghost" id="portal-redo-hidden" style="display:none;">Rehacer claves ocultas</button>
         </div>
-        <div class="hint">Cada promotor entra con su usuario y clave, genera sus códigos (cupo base <span id="portal-default-quota">80</span>) y los manda por WhatsApp. Quien usa un código queda registrado a su nombre, pendiente hasta que mandes los QRs. Los códigos sirven hasta el <span id="portal-deadline">sáb 14/11, 8 p.m.</span> "Crear accesos" genera la clave de quien todavía no tiene una. Usuario y clave de cada uno están en la columna "Acceso" de la tabla ("Copiar" arma el mensaje para WhatsApp).</div>
+        <div class="hint">Cada promotor entra con su usuario y clave, genera sus códigos (cupo base <span id="portal-default-quota">80</span>) y los manda por WhatsApp. Quien usa un código queda registrado a su nombre, pendiente hasta que mandes los QRs. Los códigos sirven hasta el <span id="portal-deadline">sáb 5/12, 8 p.m.</span> "Crear accesos" genera la clave de quien todavía no tiene una. Usuario y clave de cada uno están en la columna "Acceso" de la tabla ("Copiar" arma el mensaje para WhatsApp).</div>
         <div id="portal-logins" style="display:none;">
           <div class="codes-new" id="portal-logins-text"></div>
           <div class="toolbar" style="margin-top:10px;"><button class="btn btn-ghost btn-sm" id="portal-logins-copy">Copiar todo</button></div>
@@ -1098,7 +1098,7 @@
   // The 18+ gate checks age as of event day (2026-08-28), so someone under 18
   // today can register if they'll turn 18 by then. Door staff need a heads-up
   // to look closely at that ID rather than assume a registration mistake.
-  const EVENT_DATE_ISO = '2026-11-14';
+  const EVENT_DATE_ISO = '2026-12-05';
   function ageAsOf(dobStr, asOf){
     const dob = new Date(dobStr + 'T00:00:00');
     if (isNaN(dob.getTime())) return null;

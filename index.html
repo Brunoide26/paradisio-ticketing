@@ -737,7 +737,7 @@
           units.map((u) => '<button type="button" data-id="' + esc(u.id) + '"' + (u.sold ? ' disabled aria-label="' + esc(unitLabel(u)) + ' reservado"' : '') + '>' + esc(unitLabel(u)) + '</button>').join('') +
         '</div></div>';
     }).join('');
-    if (t.bottles) $('types').insertAdjacentHTML('beforeend', '<p class="hint" style="margin:4px 2px 0;">Botellas a elección: ' + esc(t.bottles) + '. Nos reservamos el derecho de admisión.</p>');
+    $('types').insertAdjacentHTML('beforeend', '<p class="hint" style="margin:4px 2px 0;">Nos reservamos el derecho de admisión.</p>');
     $('types').querySelectorAll('.units button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); selectUnit(b.dataset.id, false); }));
     $('types').querySelectorAll('.tcard').forEach((c) => c.addEventListener('click', () => {
       const u = t.units.find((x) => x.type === c.dataset.type && !x.sold);

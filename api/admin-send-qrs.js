@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
     // Y además: nadie que ya recibió el correo de esta fecha (desde
     // QR_CAMPAIGN_START) lo vuelve a recibir por casillas. Para reenviarle a
     // alguien a propósito está el botón "Reenviar QR" de su fila.
-    const campaignStart = Date.parse(process.env.QR_CAMPAIGN_START || '2026-11-13T05:00:00.000Z') || 0;
+    const campaignStart = Date.parse(process.env.QR_CAMPAIGN_START || '2026-11-29T05:00:00.000Z') || 0;
     const windowStart = Math.min(Date.now() - 30 * 60 * 1000, campaignStart || Infinity);
     const recentCut = runStart ? Math.min(runStart, windowStart) : windowStart;
     const sentRecently = (t) => t.emailSentAt && Date.parse(t.emailSentAt) >= recentCut;

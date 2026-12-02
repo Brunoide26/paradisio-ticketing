@@ -31,5 +31,10 @@
       "destination": "/?inv=:code",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/admin-campaign.js": {
+      "maxDuration": 60
+    }
+  }
 }

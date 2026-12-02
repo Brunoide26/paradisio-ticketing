@@ -451,6 +451,16 @@
             <tbody id="vip-codes-body"><tr><td colspan="5" style="text-align:center;color:#666;">Cargando…</td></tr></tbody>
           </table>
         </div>
+        <p class="pd-eyebrow" style="margin:28px 0 10px;">Campaña de correo · Paradisio Beats en Casa Bulbo</p>
+        <div class="hint">Invitación a la base de la Apertura (28 ago), con el link de Bulbo. Va aparte de los QRs del Club, sale de a 100 por tanda y no se repite si vuelves a apretar "Enviar". Cada correo lleva link de baja.</div>
+        <p id="camp-status" style="margin:10px 0;font-size:14px;">Cargando…</p>
+        <div class="toolbar">
+          <button class="btn btn-ghost" id="camp-preview-btn">Ver correo</button>
+          <input type="email" id="camp-test-to" placeholder="tu correo para la prueba" style="min-width:240px;" />
+          <button class="btn btn-ghost" id="camp-test-btn">Mandarme prueba</button>
+          <button class="btn btn-pink" id="camp-send-btn">Enviar a la base</button>
+        </div>
+        <iframe id="camp-preview" title="Vista previa del correo" style="display:none;width:100%;max-width:620px;height:900px;border:1px solid #333;border-radius:8px;margin-top:12px;background:#0A0909;"></iframe>
         <div class="table-scroll" style="margin-top:14px;">
           <table>
             <thead><tr><th>Código</th><th>Nombre</th><th>Email</th><th>Emitido</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -922,6 +932,43 @@
     </tr>`;
   }
 
+  /* ---- Campaña de correo ---- */
+  async function campCall(action, extra){
+    const r = await fetch('/api/admin-campaign', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ passcode: PASSCODE, action }, extra || {})) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  function campRender(d){
+    document.getElementById('camp-status').innerHTML = `<strong>${d.total}</strong> correos en la base · <strong>${d.sent}</strong> enviados · <strong>${d.pending}</strong> por enviar` + (d.unsubscribed ? ` · ${d.unsubscribed} dados de baja` : '');
+    const b = document.getElementById('camp-send-btn');
+    b.disabled = !d.pending; b.textContent = d.pending ? `Enviar a ${d.pending}` : 'Todo enviado';
+  }
+  async function loadCampaign(){ try { campRender(await campCall('status')); } catch (e) { document.getElementById('camp-status').textContent = 'No se pudo cargar la campaña (' + e.message + ').'; } }
+  document.getElementById('camp-preview-btn').onclick = async function(){
+    try { const d = await campCall('preview'); const f = document.getElementById('camp-preview'); f.srcdoc = d.html; f.style.display = 'block'; } catch (e) { alert('Error: ' + e.message); }
+  };
+  document.getElementById('camp-test-btn').onclick = async function(){
+    const to = document.getElementById('camp-test-to').value.trim();
+    if (!to) { alert('Escribe tu correo.'); return; }
+    const btn = this; btn.disabled = true;
+    try { await campCall('test', { to }); flash(btn, 'Prueba enviada ✓'); } catch (e) { alert('No se pudo mandar la prueba: ' + e.message); }
+    finally { btn.disabled = false; }
+  };
+  document.getElementById('camp-send-btn').onclick = async function(){
+    const btn = this;
+    const n = (btn.textContent.match(/\d+/) || [''])[0];
+    if (!confirm(`¿Enviar la invitación de Paradisio Beats a ${n} correos? No se puede deshacer.`)) return;
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      let d = await campCall('send');
+      while (!d.errors.length && d.pending && d.sentNow) d = await campCall('send');
+      campRender(d);
+      if (d.errors.length) alert('Se cortó el envío: ' + d.errors[0] + '. Vuelve a apretar para mandar a los que faltan.');
+      else alert(`Listo: ${d.sent} enviados.`);
+    } catch (e) { alert('Error: ' + e.message + '. Vuelve a apretar para mandar a los que faltan.'); loadCampaign(); }
+  };
+
   /* ---- Códigos VIP por promotor ---- */
   let vipPromoters = [];
   let vipLastCreated = [];
@@ -982,6 +1029,7 @@
 
   function renderManualIssueLists(tickets){
     loadVipCodes();
+    loadCampaign();
     const manualFree = tickets.filter(t => t.type === 'free' && t.manualIssue);
     const vipList = tickets.filter(t => t.type === 'vip');
     document.getElementById('manual-free-table-body').innerHTML = manualFree.length

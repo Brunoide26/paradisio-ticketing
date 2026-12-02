@@ -13,6 +13,7 @@ module.exports = async (req, res) => {
       ok: r.ok,
       reason: r.reason || null,
       code: r.ok ? r.code : null,
+      tier: r.ok ? r.tier : null,
       promoter: r.promoter ? { code: r.promoter.code, firstName: r.promoter.firstName } : null,
     });
   } catch (err) {

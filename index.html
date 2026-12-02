@@ -470,7 +470,7 @@
       <div class="view done" id="v-free-done">
         <div class="done-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
         <h2>Gracias por <em>registrarte</em></h2>
-        <p>Tu invitación será aprobada y enviada días previos al evento a <strong id="free-done-email"></strong>.</p>
+        <p id="free-done-text">Tu invitación será aprobada y enviada días previos al evento a <strong id="free-done-email"></strong>.</p>
         <div class="box"><p class="cap" id="free-done-date"></p><p class="cap red" id="free-done-validity">Free Entry hasta las 12:00 a.m.</p></div>
         <p style="font-size:13px;">Revisa también spam y promociones. Si no te llega, escríbenos a info@paradisioclub.com.</p>
         <div class="actions" style="max-width:360px;margin-left:auto;margin-right:auto;"><button class="btn btn-block" type="button" data-close>Volver al evento</button></div>
@@ -515,6 +515,7 @@
   let selectedUnit = null; // mesa elegida
   let mode = null;         // 'tickets' | 'table'
   let ref = null;          // promotor (link ?ref=)
+  let inviteTier = 'free'; // 'vip' si el código es VIP
   let inviteCode = null;   // código de invitación válido (link /i/CODIGO)
   let inviteFrom = '';     // primer nombre del promotor del código
 
@@ -562,12 +563,13 @@
     const chip = $('ref-chip');
     if (d.ok) {
       inviteCode = d.code;
+      inviteTier = d.tier === 'vip' ? 'vip' : 'free';
       inviteFrom = (d.promoter && d.promoter.firstName) || '';
       if (d.promoter) {
         ref = d.promoter.code;
         try { localStorage.setItem(REF_KEY, JSON.stringify({ code: ref, at: Date.now() })); } catch (e) {}
       }
-      chip.innerHTML = 'Tienes una invitación' + (inviteFrom ? ' de <strong>' + esc(inviteFrom) + '</strong>' : '') + ' para la Lista Free.';
+      chip.innerHTML = (inviteTier === 'vip' ? 'Tienes una invitación <strong>VIP</strong>' : 'Tienes una invitación') + (inviteFrom ? ' de <strong>' + esc(inviteFrom) + '</strong>' : '') + (inviteTier === 'vip' ? '.' : ' para la Lista Free.');
       chip.classList.add('is-on'); chip.classList.remove('is-bad');
     } else {
       chip.textContent = INVITE_BAD[d.reason] || INVITE_BAD.not_found;
@@ -577,7 +579,7 @@
   function inviteNote(){
     const n = $('ff-invite');
     if (!inviteCode) { n.hidden = true; return; }
-    n.innerHTML = 'Invitación' + (inviteFrom ? ' de <strong>' + esc(inviteFrom) + '</strong>' : '') + ' · código <strong>' + esc(inviteCode) + '</strong>. Sirve para una sola persona.';
+    n.innerHTML = (inviteTier === 'vip' ? 'Invitación VIP' : 'Invitación') + (inviteFrom ? ' de <strong>' + esc(inviteFrom) + '</strong>' : '') + ' · código <strong>' + esc(inviteCode) + '</strong>. Sirve para una sola persona.';
     n.hidden = false;
   }
 
@@ -908,13 +910,18 @@
           ? (d.field === 'email' ? 'Ese correo ya está en la lista de esta fecha.' : 'Ese documento ya está en la lista de esta fecha.')
           : (SERVER_ERRORS[d.error] || 'Algo salió mal. Intenta de nuevo.');
         if (d.error === 'invalid_email') setErr($('ff-email'), 'Usa otro correo.');
-        if (/^code_/.test(d.error)) { msg.textContent = INVITE_BAD[d.error.slice(5)] || INVITE_BAD.not_found; inviteCode = null; renderFree(); }
+        if (/^code_/.test(d.error)) { msg.textContent = INVITE_BAD[d.error.slice(5)] || INVITE_BAD.not_found; inviteCode = null; inviteTier = 'free'; renderFree(); }
         return;
       }
+      const doneText = $('free-done-text');
+      doneText.innerHTML = d.sent
+        ? 'Tu QR ya está en tu correo <strong id="free-done-email"></strong>. Preséntalo en la puerta el día del evento.'
+        : 'Tu invitación será aprobada y enviada días previos al evento a <strong id="free-done-email"></strong>.';
       $('free-done-email').textContent = f.email;
-      if (d.validityLabel) $('free-done-validity').textContent = 'Free Entry ' + d.validityLabel;
+      if (d.tier === 'vip') $('free-done-validity').textContent = 'VIP · entra a cualquier hora';
+      else if (d.validityLabel) $('free-done-validity').textContent = 'Free Entry ' + d.validityLabel;
       $('free-form').reset();
-      if (inviteCode) { inviteCode = null; $('ref-chip').classList.remove('is-on'); renderFree(); }
+      if (inviteCode) { inviteCode = null; inviteTier = 'free'; $('ref-chip').classList.remove('is-on'); renderFree(); }
       go('v-free-done');
     } catch (err) {
       msg.textContent = 'Error de conexión. Intenta de nuevo.';

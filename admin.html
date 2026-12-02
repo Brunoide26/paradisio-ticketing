@@ -434,6 +434,23 @@
           <button class="btn btn-pink" id="manual-vip-issue-btn">Emitir y enviar QR</button>
         </div>
         <div class="hint">No expira a medianoche — entra a cualquier hora. No cuenta contra FREE_CAP ni PAID_CAP.</div>
+        <p class="pd-eyebrow" style="margin:22px 0 10px;">Códigos VIP por promotor</p>
+        <div class="toolbar">
+          <select id="vip-codes-promoter"><option value="">Elige promotor…</option></select>
+          <input type="number" id="vip-codes-count" min="1" max="50" value="1" style="width:80px;" />
+          <button class="btn btn-pink" id="vip-codes-btn">Generar códigos VIP</button>
+        </div>
+        <div class="hint">Cada código sirve para una persona, solo para la fecha actual. Quien lo usa entra como VIP a nombre de ese promotor y su QR le llega al correo al toque. No descuenta del cupo del promotor.</div>
+        <div id="vip-codes-new-wrap" style="display:none;margin-top:12px;">
+          <pre id="vip-codes-new" style="white-space:pre-wrap;font-size:12px;background:rgba(255,255,255,.04);padding:12px;border-radius:6px;"></pre>
+          <button class="btn btn-ghost btn-sm" id="vip-codes-copy">Copiar mensajes</button>
+        </div>
+        <div class="table-scroll" style="margin-top:14px;">
+          <table>
+            <thead><tr><th>Código</th><th>Promotor</th><th>Invitado</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="vip-codes-body"><tr><td colspan="5" style="text-align:center;color:#666;">Cargando…</td></tr></tbody>
+          </table>
+        </div>
         <div class="table-scroll" style="margin-top:14px;">
           <table>
             <thead><tr><th>Código</th><th>Nombre</th><th>Email</th><th>Emitido</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -905,7 +922,66 @@
     </tr>`;
   }
 
+  /* ---- Códigos VIP por promotor ---- */
+  let vipPromoters = [];
+  let vipLastCreated = [];
+  function vipPromoterName(code){ const p = vipPromoters.find(x => x.code === code); return p ? p.name : code; }
+  function vipLink(code){ return location.origin + '/i/' + code; }
+  function vipMessages(list){
+    return list.map((i, n) => `${n + 1}. Invitación VIP a Paradisio 🪩 Regístrate aquí y tu QR te llega al correo: ${vipLink(i.code)}`).join('\n\n');
+  }
+  async function loadVipCodes(){
+    try {
+      const [rv, rp] = await Promise.all([
+        fetch('/api/admin-invites', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ passcode: PASSCODE, action:'list_vip' }) }),
+        vipPromoters.length ? null : fetch('/api/admin-promoters', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ passcode: PASSCODE }) }),
+      ]);
+      if (!rv.ok) return;
+      if (rp && rp.ok) {
+        vipPromoters = ((await rp.json()).promoters || []).filter(p => p.active && !p.removed).sort((a, b) => a.name.localeCompare(b.name));
+        const sel = document.getElementById('vip-codes-promoter');
+        sel.innerHTML = '<option value="">Elige promotor…</option>' + vipPromoters.map(p => `<option value="${escapeHtml(p.code)}">${escapeHtml(p.name)}</option>`).join('');
+      }
+      const rows = (await rv.json()).invites || [];
+      const body = document.getElementById('vip-codes-body');
+      body.innerHTML = rows.length ? rows.map(i => {
+        const g = i.guest;
+        let st = i.revoked ? '<span class="badge badge-void">Revocado</span>'
+          : !g ? '<span class="badge badge-out">Sin usar</span>'
+          : g.voided ? '<span class="badge badge-void">Anulada</span>'
+          : g.checkedIn ? '<span class="badge badge-in">Entró</span>'
+          : g.emailStatus === 'failed' ? '<span class="badge badge-void">Correo falló</span>'
+          : '<span class="badge badge-paid">QR enviado</span>';
+        const act = !g ? `<button class="btn btn-ghost btn-sm" onclick="vipRevoke('${i.code}', ${!i.revoked})">${i.revoked ? 'Reactivar' : 'Revocar'}</button>` : '';
+        return `<tr><td style="font-family:monospace;">${i.code}</td><td>${escapeHtml(vipPromoterName(i.promoterCode))}</td><td>${g ? escapeHtml(g.name) + '<br><span style="color:#888;font-size:12px;">' + escapeHtml(g.email || '') + '</span>' : '—'}</td><td>${st}</td><td>${act}</td></tr>`;
+      }).join('') : '<tr><td colspan="5" style="text-align:center;color:#666;">Sin códigos VIP para esta fecha</td></tr>';
+    } catch (e) { /* se reintenta en la próxima carga */ }
+  }
+  window.vipRevoke = async function(code, revoke){
+    const r = await fetch('/api/admin-invites', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ passcode: PASSCODE, action: revoke ? 'revoke' : 'unrevoke', code }) });
+    if (!r.ok) { alert('No se pudo cambiar el código.'); return; }
+    loadVipCodes();
+  };
+  document.getElementById('vip-codes-btn').onclick = async function(){
+    const promoterCode = document.getElementById('vip-codes-promoter').value;
+    const count = parseInt(document.getElementById('vip-codes-count').value, 10);
+    if (!promoterCode) { alert('Elige un promotor.'); return; }
+    if (!count || count < 1 || count > 50) { alert('Entre 1 y 50 códigos VIP por tanda.'); return; }
+    const btn = this; btn.disabled = true; btn.textContent = 'Generando…';
+    try {
+      const r = await fetch('/api/admin-invites', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ passcode: PASSCODE, action:'generate_vip', promoterCode, count }) });
+      if (!r.ok) { alert('No se pudieron generar los códigos VIP.'); return; }
+      vipLastCreated = (await r.json()).created || [];
+      document.getElementById('vip-codes-new').textContent = `${vipPromoterName(promoterCode)} · ${vipLastCreated.length} códigos VIP\n\n` + vipMessages(vipLastCreated);
+      document.getElementById('vip-codes-new-wrap').style.display = 'block';
+      loadVipCodes();
+    } catch (e) { alert('Error de conexión.'); }
+    finally { btn.disabled = false; btn.textContent = 'Generar códigos VIP'; }
+  };
+  document.getElementById('vip-codes-copy').onclick = async function(){ await copyText(vipMessages(vipLastCreated)); flash(this); };
+
   function renderManualIssueLists(tickets){
+    loadVipCodes();
     const manualFree = tickets.filter(t => t.type === 'free' && t.manualIssue);
     const vipList = tickets.filter(t => t.type === 'vip');
     document.getElementById('manual-free-table-body').innerHTML = manualFree.length

@@ -1,5 +1,5 @@
 const {
-  createTicket, REGISTER_MIN_AGE, calcAge, isCortesiaSoldOut, findConflictingFreeTicket, getClientIp, PROMO_VALIDITY_LABEL,
+  createTicket, sendTicketEmail, REGISTER_MIN_AGE, calcAge, isCortesiaSoldOut, findConflictingFreeTicket, getClientIp, PROMO_VALIDITY_LABEL,
 } = require('../lib/tickets');
 const { validateEmail } = require('../lib/email-validation');
 const { isValidNamePart, isValidDocument } = require('../lib/identity-validation');
@@ -21,9 +21,14 @@ function cleanPhone(raw) {
   return String(raw || '').replace(/[^\d+]/g, '');
 }
 
-// Registro de Free Entry. NO entrega QR: el registro queda pendiente
-// (type 'promo', pending: true) y el QR se manda desde el admin días antes
-// del evento ("Enviar QRs"). Queda atribuido al promotor del link (?ref=).
+// Registro de Free Entry.
+//   - Con promotor (link ?ref= de un promotor activo, o código de su portal):
+//     el QR sale al toque y le llega al correo, listo para la fecha.
+//   - Sin promotor (lista general de la web): queda pendiente (pending: true)
+//     y sólo recibe su QR cuando se aprueba desde el admin ("Enviar QRs").
+//   - Código VIP (lo genera el admin y lo asigna a un promotor): entra como
+//     type 'vip', a nombre de ese promotor, y el QR también sale al toque.
+// Si el correo falla, el registro queda pendiente y se reenvía desde el admin.
 //
 // Con código de invitación (body.code, del portal de promotores): el registro
 // queda a nombre del promotor dueño del código y el código se quema (un
@@ -69,7 +74,9 @@ module.exports = async (req, res) => {
     if (!emailCheck.ok) return res.status(400).json({ error: 'invalid_email', reason: emailCheck.reason });
 
     // Un registro por persona en la fecha (mismo DNI o correo).
-    const conflict = await findConflictingFreeTicket(email, dni, 'promo');
+    const isVip = !!(invite && invite.tier === 'vip');
+    // Una entrada por persona: quien ya tiene VIP no se anota también al free (y viceversa con otro VIP).
+    const conflict = (await findConflictingFreeTicket(email, dni, isVip ? 'vip' : 'promo')) || (isVip ? null : await findConflictingFreeTicket(email, dni, 'vip'));
     if (conflict) {
       const field = (conflict.email || '').trim().toLowerCase() === email ? 'email' : 'dni';
       return res.status(409).json({ error: 'already_registered', field });
@@ -83,14 +90,15 @@ module.exports = async (req, res) => {
     if (invite && !(await claimInvite(invite.code, 'pending'))) {
       return res.status(409).json({ error: 'code_used' });
     }
+    let ticket;
     try {
-      const ticket = await createTicket({
+      ticket = await createTicket({
         name: `${nombre} ${apellido}`,
         phone, email, dni, dob,
         docType: /^\d{8}$/.test(dni) ? 'DNI' : 'CE/Pasaporte',
-        type: 'promo',
+        type: isVip ? 'vip' : 'promo',
         amount: 0,
-        skuLabel: FREE_ENTRY.name,
+        skuLabel: isVip ? 'VIP' : FREE_ENTRY.name,
         promoterCode: promoter ? promoter.code : null,
         instagram,
         inviteCode: invite ? invite.code : null,
@@ -103,7 +111,14 @@ module.exports = async (req, res) => {
       throw err;
     }
 
-    return res.status(200).json({ ok: true, validityLabel: PROMO_VALIDITY_LABEL });
+    // Con promotor (o VIP): se envía el QR ahora. Enviar el correo es lo que
+    // lo aprueba (sendTicketEmail le quita el pending).
+    let sent = false;
+    if (promoter) {
+      try { await sendTicketEmail(ticket); sent = true; } catch (err) { console.error('auto_send', ticket.id, err.message); }
+    }
+
+    return res.status(200).json({ ok: true, sent, tier: isVip ? 'vip' : 'free', validityLabel: isVip ? null : PROMO_VALIDITY_LABEL });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'server_error' });

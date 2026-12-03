@@ -114,6 +114,14 @@
   .st-rejected, .st-revoked { background:rgba(226,54,31,.14); color:#ff8a70; }
   .empty { color:var(--muted); font-size:14px; padding:18px 0; text-align:center; }
 
+  .vipbox { margin-top:28px; padding:16px; background:var(--card); border:1px solid rgba(183,156,255,.45); border-radius:14px; }
+  .vip-count { font-size:13px; font-weight:600; color:#B79CFF; }
+  .btn-vip { background:#B79CFF; color:#0A0909; flex:1; }
+  .btn-vip:disabled { opacity:.4; }
+  select.in { appearance:none; -webkit-appearance:none; padding:10px 0; cursor:pointer; }
+  select.in option { background:#0E0D0D; color:#F4F0EA; }
+  .tag-vip { font-size:11px; font-weight:700; color:#B79CFF; border:1px solid rgba(183,156,255,.5); border-radius:999px; padding:2px 7px; margin-left:8px; letter-spacing:.04em; }
+  .st-checked_in { background:rgba(111,207,142,.22); color:var(--green); }
   .ref { margin-top:34px; padding:16px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
   .ref p { margin:6px 0 12px; font-size:13px; color:var(--muted); }
   .ref .url { font-size:13px; color:var(--ink); word-break:break-all; margin:0 0 12px; }
@@ -176,6 +184,23 @@
         </div>
       </div>
 
+      <div class="vipbox" id="vipbox" hidden>
+        <div class="sec-h" style="margin:0;"><h2>Códigos VIP · Cabeza</h2><span class="vip-count" id="vip-count"></span></div>
+        <p class="note" style="margin:6px 0 14px;">Genéralos para un promotor de tu equipo o para ti. Quien usa el código entra como VIP a nombre de ese promotor y su QR le llega al correo al toque. El código también aparece en el portal del promotor.</p>
+        <div class="field"><label for="vip-for">Para</label>
+          <select class="in" id="vip-for"></select></div>
+        <div class="gen-row" style="margin-top:12px;">
+          <div class="qty" aria-label="Cantidad de códigos VIP">
+            <button type="button" id="vq-minus" aria-label="Uno menos">−</button>
+            <output id="vq-n" aria-live="polite">1</output>
+            <button type="button" id="vq-plus" aria-label="Uno más">+</button>
+          </div>
+          <button class="btn btn-vip" type="button" id="vip-btn">Generar 1 VIP</button>
+        </div>
+        <p class="note" id="vip-note"></p>
+        <div class="list" id="vip-list" style="margin-top:12px;"></div>
+      </div>
+
       <div class="sec">
         <div class="sec-h"><h2>Tus códigos</h2><button class="btn btn-sm" type="button" id="refresh">Actualizar</button></div>
         <div class="tabs" id="tabs">
@@ -204,7 +229,7 @@
   const TOKEN_KEY = 'pd_promotor_token';
   const WA_TEXT = 'Your invite to Opening Paradisio Club by Kick The Rules 05.12';
   const STATUS = {
-    unused: 'Sin usar', registered: 'En revisión', approved: 'Aprobado · QR enviado', rejected: 'No aprobado', revoked: 'Anulado',
+    unused: 'Sin usar', registered: 'En revisión', approved: 'Aprobado · QR enviado', rejected: 'No aprobado', revoked: 'Anulado', checked_in: 'Entró',
   };
   let token = null;
   try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
@@ -290,6 +315,7 @@
     setQty(qty);
     $('ref-url').textContent = d.refLink;
     renderList();
+    renderVip();
   }
 
   function setQty(n){
@@ -300,6 +326,57 @@
     $('q-plus').disabled = qty >= Math.min(MAX_QTY, left);
     if (!$('gen-btn').dataset.busy) $('gen-btn').textContent = 'Generar ' + qty + (qty === 1 ? ' código' : ' códigos');
   }
+  let vqty = 1;
+  function vipLeft(){ return data && data.cabeza ? Math.max(0, data.cabeza.quota - data.cabeza.used) : 0; }
+  function setVQty(n){
+    const left = vipLeft();
+    vqty = Math.max(1, Math.min(MAX_QTY, Math.max(1, left), n));
+    $('vq-n').textContent = vqty;
+    $('vq-minus').disabled = vqty <= 1;
+    $('vq-plus').disabled = vqty >= Math.min(MAX_QTY, left);
+    if (!$('vip-btn').dataset.busy) $('vip-btn').textContent = 'Generar ' + vqty + ' VIP';
+  }
+  function renderVip(){
+    const c = data.cabeza;
+    $('vipbox').hidden = !c;
+    if (!c) return;
+    const left = vipLeft();
+    $('vip-count').textContent = c.used + ' / ' + c.quota + ' usados';
+    const sel = $('vip-for'); const prev = sel.value;
+    sel.innerHTML = c.team.map((p) => '<option value="' + esc(p.code) + '">' + esc(p.code === data.promoter.code ? p.name + ' (yo)' : p.name) + '</option>').join('');
+    if (prev && c.team.some((p) => p.code === prev)) sel.value = prev;
+    const btn = $('vip-btn'); const note = $('vip-note'); note.classList.remove('warn');
+    if (left <= 0) { btn.disabled = true; note.textContent = 'Usaste tus ' + c.quota + ' VIP. Pídenos más.'; note.classList.add('warn'); }
+    else { btn.disabled = false; note.textContent = 'Te quedan ' + left + ' VIP.'; }
+    setVQty(vqty);
+    $('vip-list').innerHTML = c.codes.length ? c.codes.map((v) =>
+      '<div class="item"><div class="item-top"><span class="c">' + esc(v.code) + '<span class="tag-vip">VIP</span></span><span class="st st-' + esc(v.status) + '">' + esc(STATUS[v.status] || v.status) + '</span></div>' +
+      '<p class="meta">Para ' + esc(v.forName) + (v.guest ? ' · ' + esc(v.guest.name) : ' · generado el ' + esc(fmt(v.createdAt))) + '</p>' +
+      (v.status === 'unused' ? '<div class="row"><a class="btn btn-sm btn-wa" href="' + esc(waHref(v.link)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-sm" type="button" data-copy="' + esc(v.link) + '">Copiar</button></div>' : '') +
+      '</div>').join('') : '<p class="empty" style="padding:6px 0;">Todavía no generaste VIP.</p>';
+  }
+  $('vq-minus').addEventListener('click', () => setVQty(vqty - 1));
+  $('vq-plus').addEventListener('click', () => setVQty(vqty + 1));
+  $('vip-list').addEventListener('click', (e) => { const b = e.target.closest('[data-copy]'); if (b) copy(waText(b.dataset.copy)); });
+  $('vip-btn').addEventListener('click', async () => {
+    const btn = $('vip-btn'); if (btn.disabled) return;
+    const forCode = $('vip-for').value;
+    btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = 'Generando…';
+    const { status, d } = await api({ action:'vip-generate', forCode, count: vqty });
+    delete btn.dataset.busy;
+    if (status === 200) {
+      data = d.dashboard; render();
+      const links = d.created.map((c) => c.link);
+      $('fresh-title').textContent = (links.length === 1 ? 'VIP nuevo' : links.length + ' VIP nuevos') + ' · para ' + d.forName;
+      $('fresh-list').innerHTML = d.created.map((c) => '<div><p class="code">' + esc(c.code) + '</p><p class="link">' + esc(c.link) + '</p></div>').join('');
+      $('fresh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(waGroupText(links));
+      $('fresh-wa').textContent = links.length === 1 ? 'Enviar por WhatsApp' : 'Enviar los ' + links.length + ' por WhatsApp';
+      $('fresh-copy').dataset.links = JSON.stringify(links);
+      $('fresh').hidden = false; $('fresh').scrollIntoView({ behavior:'smooth', block:'center' });
+    } else if (status === 401) { signOut(); }
+    else { toast(d.error === 'quota' ? 'Te quedan ' + (d.left || 0) + ' VIP.' : 'No se pudo generar. Intenta de nuevo.'); renderVip(); }
+  });
+
   $('q-minus').addEventListener('click', () => setQty(qty - 1));
   $('q-plus').addEventListener('click', () => setQty(qty + 1));
 
@@ -320,7 +397,7 @@
           '<div class="row"><a class="btn btn-sm btn-wa" href="' + esc(waHref(c.link)) + '" target="_blank" rel="noopener">WhatsApp</a>' +
           '<button class="btn btn-sm" type="button" data-copy="' + esc(c.link) + '">Copiar</button></div>';
       }
-      return '<div class="item"><div class="item-top"><span class="c">' + esc(c.code) + '</span><span class="st st-' + esc(c.status) + '">' + esc(STATUS[c.status] || c.status) + '</span></div>' + body + '</div>';
+      return '<div class="item"><div class="item-top"><span class="c">' + esc(c.code) + (c.tier === 'vip' ? '<span class="tag-vip">VIP</span>' : '') + '</span><span class="st st-' + esc(c.status) + '">' + esc(STATUS[c.status] || c.status) + '</span></div>' + body + '</div>';
     }).join('');
   }
 

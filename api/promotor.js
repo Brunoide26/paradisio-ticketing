@@ -1,11 +1,13 @@
 const {
-  login, logout, sessionPromoter, generateInvites, promoterDashboard,
+  login, logout, sessionPromoter, generateInvites, promoterDashboard, isLead,
 } = require('../lib/promoter-portal');
+const { teamView } = require('../lib/promoter-team');
 
 // API del portal de promotores (/promotor). Todo por POST:
 //   { action: 'login', username, password }  -> { token, promoter }
 //   { action: 'me' }        + Authorization: Bearer <token> -> panel
 //   { action: 'generate', count }  + token -> 1 a 10 códigos nuevos (+ panel actualizado)
+//   { action: 'team' }      + token de un jefe de promotores -> panel del equipo
 //   { action: 'logout' }    + token
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
@@ -28,6 +30,11 @@ module.exports = async (req, res) => {
 
     const promoter = await sessionPromoter(token);
     if (!promoter) return res.status(401).json({ error: 'unauthorized' });
+
+    if (body.action === 'team') {
+      if (!(await isLead(promoter.code))) return res.status(403).json({ error: 'forbidden' });
+      return res.status(200).json({ promoter: { code: promoter.code, name: promoter.name }, ...(await teamView()) });
+    }
 
     if (body.action === 'generate') {
       const r = await generateInvites(promoter, body.count);

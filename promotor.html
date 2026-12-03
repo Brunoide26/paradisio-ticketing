@@ -126,7 +126,7 @@
 <body>
   <header class="top">
     <img src="/paradisio-logo.png" alt="Paradisio" width="1200" height="388" />
-    <button class="out" type="button" id="logout" hidden>Salir</button>
+    <span style="grid-column:3;justify-self:end;display:flex;gap:16px;"><a class="out" href="/equipo" id="team-link" hidden style="text-decoration:none;">Equipo</a><button class="out" type="button" id="logout" hidden>Salir</button></span>
   </header>
 
   <main class="wrap">
@@ -262,7 +262,11 @@
     const { status, d } = await api({ action:'me' });
     if (status === 401) return signOut();
     if (status !== 200) { toast('Sin conexión. Intenta de nuevo.'); return; }
+    // Jefe de promotores: va directo al panel del equipo (salvo que venga de
+    // ahí a ver su propio panel con ?yo=1).
+    if (d.lead && !/[?&]yo=1/.test(location.search)) { location.replace('/equipo'); return; }
     data = d; render(); show('panel');
+    $('team-link').hidden = !d.lead;
   }
 
   function render(){

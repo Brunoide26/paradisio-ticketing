@@ -42,6 +42,10 @@
   @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(111,207,142,.55)} 70%{box-shadow:0 0 0 9px rgba(111,207,142,0)} 100%{box-shadow:0 0 0 0 rgba(111,207,142,0)} }
   @media (prefers-reduced-motion: reduce) { .live i { animation:none; } }
 
+  .mine-card { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:18px; padding:14px 16px; border-radius:12px; background:var(--card); border:1px solid var(--line-strong); color:var(--ink); text-decoration:none; }
+  .mine-card b { font-weight:600; font-size:14px; }
+  .mine-card span span { color:var(--muted); font-size:12px; }
+  .mine-card .go { flex:none; background:var(--red); color:#0A0909; font-weight:600; font-size:12px; letter-spacing:.04em; text-transform:uppercase; padding:10px 16px; border-radius:999px; }
   .goal { margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
   .goal-top { display:flex; justify-content:space-between; align-items:center; }
   .goal-pct { font-weight:600; font-size:13px; color:var(--green); }
@@ -119,7 +123,7 @@
 <body>
   <header class="top">
     <img src="/paradisio-logo.png" alt="Paradisio" width="1200" height="388" />
-    <nav><a href="/promotor?yo=1" id="mine" hidden>Mi panel</a><button type="button" id="logout" hidden>Salir</button></nav>
+    <nav><a href="/promotor?yo=1" id="mine" hidden>Mis códigos</a><button type="button" id="logout" hidden>Salir</button></nav>
   </header>
 
   <main class="wrap">
@@ -137,6 +141,11 @@
         </div>
         <span class="live" id="live"><i></i><span id="live-t">Conectando…</span></span>
       </div>
+
+      <a class="mine-card" href="/promotor?yo=1">
+        <span><b>Tus códigos y tu link</b><br><span>Genera códigos y QRs para tu gente, como cualquier promotor.</span></span>
+        <span class="go">Generar →</span>
+      </a>
 
       <div class="goal" id="goal">
         <div class="goal-top"><span class="cap">Meta de la fecha</span><span class="goal-pct" id="g-pct">–</span></div>

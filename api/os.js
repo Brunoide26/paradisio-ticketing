@@ -39,7 +39,7 @@ const CRM = require('../lib/os/crm');
 const INT = require('../lib/os/intel');
 const { chargesForEvents } = require('../lib/culqi-sync');
 const { listEvents } = require('../lib/events');
-const { listPromoters } = require('../lib/promoters');
+const { listPromoters, purgedCodes } = require('../lib/promoters');
 const limaToday = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
 
 // Libro + inventario + sus resúmenes para un alcance (grupo o marca).
@@ -261,12 +261,13 @@ module.exports = async (req, res) => {
       const ops = await opsPayload(p.finance);
       // Ventas y promotores por evento del OS, leídos de la ticketera (sólo agregados, sin datos personales).
       const roster = new Map((await listPromoters({ includeRemoved: true })).map((x) => [x.code, x]));
+      const purged = await purgedCodes();
       const sales = {}, promoters = {};
       (p.finance.events || []).forEach((e) => {
         if (!e.liveEventId || !ticketsBy.has(e.liveEventId)) return;
         const ts = ticketsBy.get(e.liveEventId);
         sales[e.id] = SALES.salesForEvent(ts, e.date);
-        promoters[e.id] = PR.performance(ts, { promoters: roster, promo: ops.promo, finEventId: e.id, ledger: ops.ledger });
+        promoters[e.id] = PR.performance(ts.filter((t) => !purged.has(t.promoterCode)), { promoters: roster, promo: ops.promo, finEventId: e.id, ledger: ops.ledger });
       });
       const brands = brandsPayload(p.finance, { culqi: p.culqi, ledger: ops.ledger, promoters, ops: ops.ops });
       // Fase 4: campañas, sponsors, documentos y audiencia.

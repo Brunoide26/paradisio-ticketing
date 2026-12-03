@@ -1,5 +1,5 @@
 const {
-  login, logout, sessionPromoter, generateInvites, promoterDashboard, isLead,
+  login, logout, sessionPromoter, generateInvites, promoterDashboard, isLead, generateCabezaVip,
 } = require('../lib/promoter-portal');
 const { teamView } = require('../lib/promoter-team');
 
@@ -30,6 +30,13 @@ module.exports = async (req, res) => {
 
     const promoter = await sessionPromoter(token);
     if (!promoter) return res.status(401).json({ error: 'unauthorized' });
+
+    // Cabezas: generan VIP para un promotor (forCode) o para sí mismos.
+    if (body.action === 'vip-generate') {
+      const r = await generateCabezaVip(promoter, body.forCode, body.count);
+      if (!r.ok) return res.status(r.reason === 'not_cabeza' ? 403 : 400).json({ error: r.reason, left: r.left });
+      return res.status(200).json({ ok: true, forName: r.forName, created: r.created.map((c) => ({ code: c.code, link: c.link })), dashboard: await promoterDashboard(promoter) });
+    }
 
     if (body.action === 'team') {
       if (!(await isLead(promoter.code))) return res.status(403).json({ error: 'forbidden' });

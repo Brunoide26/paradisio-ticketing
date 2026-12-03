@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
       const rows = vip.map((i) => {
         const t = i.ticketId ? tickets.get(i.ticketId) : null;
         return {
-          code: i.code, promoterCode: i.promoterCode, createdAt: i.createdAt, revoked: !!i.revoked,
+          code: i.code, promoterCode: i.promoterCode, issuedBy: i.issuedBy || null, createdAt: i.createdAt, revoked: !!i.revoked,
           guest: t ? { name: t.name, email: t.email, emailStatus: t.emailStatus || null, checkedIn: !!t.checkedIn, voided: !!t.voided } : null,
         };
       });

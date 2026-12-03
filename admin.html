@@ -1000,7 +1000,7 @@
           : g.emailStatus === 'failed' ? '<span class="badge badge-void">Correo falló</span>'
           : '<span class="badge badge-paid">QR enviado</span>';
         const act = !g ? `<button class="btn btn-ghost btn-sm" onclick="vipRevoke('${i.code}', ${!i.revoked})">${i.revoked ? 'Reactivar' : 'Revocar'}</button>` : '';
-        return `<tr><td style="font-family:monospace;">${i.code}</td><td>${escapeHtml(vipPromoterName(i.promoterCode))}</td><td>${g ? escapeHtml(g.name) + '<br><span style="color:#888;font-size:12px;">' + escapeHtml(g.email || '') + '</span>' : '—'}</td><td>${st}</td><td>${act}</td></tr>`;
+        return `<tr><td style="font-family:monospace;">${i.code}</td><td>${escapeHtml(vipPromoterName(i.promoterCode))}${i.issuedBy ? '<br><span style="color:#888;font-size:12px;">por ' + escapeHtml(vipPromoterName(i.issuedBy)) + ' (cabeza)</span>' : ''}</td><td>${g ? escapeHtml(g.name) + '<br><span style="color:#888;font-size:12px;">' + escapeHtml(g.email || '') + '</span>' : '—'}</td><td>${st}</td><td>${act}</td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:#666;">Sin códigos VIP para esta fecha</td></tr>';
     } catch (e) { /* se reintenta en la próxima carga */ }
   }

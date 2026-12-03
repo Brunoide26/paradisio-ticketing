@@ -42,6 +42,14 @@
   @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(111,207,142,.55)} 70%{box-shadow:0 0 0 9px rgba(111,207,142,0)} 100%{box-shadow:0 0 0 0 rgba(111,207,142,0)} }
   @media (prefers-reduced-motion: reduce) { .live i { animation:none; } }
 
+  .goal { margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .goal-top { display:flex; justify-content:space-between; align-items:center; }
+  .goal-pct { font-weight:600; font-size:13px; color:var(--green); }
+  .goal-n { margin-top:6px; color:var(--muted); font-size:15px; }
+  .goal-n b { font-family:var(--display); font-size:34px; font-weight:700; color:var(--ink); }
+  .goal-bar { height:8px; background:var(--card-2); border-radius:999px; overflow:hidden; margin-top:10px; }
+  .goal-bar i { display:block; height:100%; background:var(--green); border-radius:999px; transition:width .6s ease; }
+  .goal-sub { margin:8px 0 0; color:var(--muted); font-size:12px; }
   .kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:20px; }
   @media (min-width:720px){ .kpis { grid-template-columns:repeat(5,minmax(0,1fr)); } }
   .kpi { background:var(--card); padding:14px 16px; }
@@ -130,6 +138,13 @@
         <span class="live" id="live"><i></i><span id="live-t">Conectando…</span></span>
       </div>
 
+      <div class="goal" id="goal">
+        <div class="goal-top"><span class="cap">Meta de la fecha</span><span class="goal-pct" id="g-pct">–</span></div>
+        <div class="goal-n"><b id="g-n">–</b> <span id="g-of">/ 700 QRs</span></div>
+        <div class="goal-bar"><i id="g-bar" style="width:0"></i></div>
+        <p class="goal-sub" id="g-sub"></p>
+      </div>
+
       <div class="kpis">
         <div class="kpi"><div class="n" id="k-reg">–</div><div class="l">Registros</div></div>
         <div class="kpi"><div class="n" id="k-qr">–</div><div class="l">QR enviados</div></div>
@@ -206,6 +221,12 @@
   function render(){
     const t = data.totals;
     $('hello').textContent = 'Equipo de promotores · ' + first(data.promoter.name);
+    const goal = t.goal || 700;
+    $('g-n').textContent = t.qrEnviados;
+    $('g-of').textContent = '/ ' + goal + ' QRs';
+    $('g-pct').textContent = (t.goalPct || 0) + '%';
+    $('g-bar').style.width = Math.min(100, t.qrEnviados / goal * 100) + '%';
+    $('g-sub').textContent = t.qrEnviados >= goal ? '¡Meta cumplida!' : 'Faltan ' + (goal - t.qrEnviados) + ' QRs para la meta.';
     $('k-reg').textContent = t.registros;
     $('k-qr').textContent = t.qrEnviados;
     $('k-pend').textContent = t.pendientes;

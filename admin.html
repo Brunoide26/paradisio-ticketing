@@ -1864,7 +1864,7 @@
         <td style="white-space:nowrap;">${p.active ? `<span style="font-family:monospace;font-size:11px;color:#aaa;">${escapeHtml(promoterLink(p.code).replace(/^https?:\/\//, ''))}</span><br><button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="copyPromoterLink(this, '${p.code}')">Copiar link</button>` : '—'} <button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="viewPromoterTickets('${p.code}')">Ver registros</button></td>
         <td style="white-space:nowrap;">${p.removed ? '—' : `<strong>${p.generated || 0}</strong> / ${p.quota}<br><button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="addQuota('${p.code}', ${p.quota})">+ cupo</button>`}</td>
         <td><strong>${p.registrados || 0}</strong>${p.registrados ? '<br><span style="color:#888;font-size:11px;">' + (p.aprobados || 0) + ' con QR</span>' : ''}</td>
-        <td style="white-space:nowrap;">${p.removed ? '—' : `<span style="font-family:monospace;font-size:12px;">${escapeHtml(p.username)}</span><br><span style="font-family:monospace;font-size:12px;color:${p.password ? '#fff' : '#e0c87f'};">${p.password ? escapeHtml(p.password) : (p.hasLogin ? 'clave oculta' : 'sin clave')}</span><br>${p.password ? `<button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="copyAccess(this, '${p.code}')">Copiar</button> ` : ''}<button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="resetPromoterPassword('${p.code}')">Nueva clave</button>`}</td>
+        <td style="white-space:nowrap;">${p.removed ? '—' : `<span style="font-family:monospace;font-size:12px;">${escapeHtml(p.username)}</span><br><span style="font-family:monospace;font-size:12px;color:${p.password ? '#fff' : '#e0c87f'};">${p.password ? escapeHtml(p.password) : (p.hasLogin ? 'clave oculta' : 'sin clave')}</span><br>${p.password ? `<button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="copyAccess(this, '${p.code}')">Copiar</button> ` : ''}<button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="resetPromoterPassword('${p.code}')">Nueva clave</button> <button class="btn btn-ghost btn-sm" style="margin-top:4px;${p.lead ? 'border-color:#6FCF8E;color:#6FCF8E;' : ''}" title="El jefe de promotores entra por /promotor y ve el panel de todo el equipo" onclick="toggleLead('${p.code}', ${!p.lead})">${p.lead ? 'Jefe ✓' : 'Hacer jefe'}</button>`}</td>
         <td><strong>${p.invitaciones}</strong>${p.pendientes ? '<br><span style="color:#888;font-size:11px;">' + p.pendientes + ' sin QR</span>' : ''}</td>
         <td>${p.pagadas}</td>
         <td>${p.mesas || 0}</td>
@@ -2104,6 +2104,17 @@
       if (!r.ok) { alert('No se pudo cambiar la clave.'); return; }
       const d = await r.json();
       showLogins([d.access]);
+      await loadPromoters();
+    } catch(e) { alert('Error de conexión.'); }
+  };
+  window.toggleLead = async function(code, lead){
+    const p = allPromoters.find(x => x.code === code);
+    const name = p ? p.name : code;
+    if (!confirm(lead ? `¿Hacer a ${name} jefe de promotores? Al entrar por /promotor verá el panel de todo el equipo (nombres y estados, sin correos ni teléfonos).` : `¿Quitarle a ${name} el panel del equipo?`)) return;
+    try {
+      const r = await fetch('/api/admin-promoters', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ passcode: PASSCODE, action:'set-lead', code, lead }) });
+      if (!r.ok) { alert('No se pudo cambiar.'); return; }
       await loadPromoters();
     } catch(e) { alert('Error de conexión.'); }
   };

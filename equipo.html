@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Paradisio · Equipo de promotores</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+  @font-face { font-family:'Inter'; src:url('/fonts/Inter-latin.woff2') format('woff2'); font-weight:100 900; font-display:swap; }
+  @font-face { font-family:'Plus Jakarta Sans'; src:url('/fonts/PlusJakartaSans.woff2') format('woff2'); font-weight:200 800; font-display:swap; }
+  :root {
+    --bg:#000; --card:#0E0D0D; --card-2:#151413; --ink:#F4F0EA; --muted:#A9A39A; --faint:#5F5A55;
+    --red:#E2361F; --green:#6FCF8E; --amber:#E8B45A; --violet:#B79CFF;
+    --line:rgba(244,240,234,0.12); --line-strong:rgba(244,240,234,0.3);
+    --sans:'Inter','Helvetica Neue',Helvetica,Arial,sans-serif;
+    --display:'Plus Jakarta Sans','Inter','Helvetica Neue',Arial,sans-serif;
+    --gut:16px;
+  }
+  *, *::before, *::after { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+  button, input { font:inherit; color:inherit; }
+  .top { position:sticky; top:0; z-index:20; height:54px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 var(--gut);
+    background:rgba(0,0,0,.86); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .top img { height:20px; width:auto; }
+  .top nav { display:flex; gap:16px; }
+  .top a, .top button { background:none; border:none; color:var(--muted); font-size:13px; cursor:pointer; padding:8px 0; text-decoration:none; }
+  .top a:hover, .top button:hover { color:var(--ink); }
+  .wrap { max-width:980px; margin:0 auto; padding:22px var(--gut) 64px; }
+
+  .head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px 20px; }
+  .cap { font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; margin:0; color:var(--muted); }
+  h1 { font-family:var(--display); font-weight:700; font-size:26px; letter-spacing:-.01em; line-height:1.15; margin:6px 0 0; }
+  .live { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .live i { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(111,207,142,.6); animation:pulse 2s infinite; }
+  .live.off i { background:var(--faint); animation:none; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(111,207,142,.55)} 70%{box-shadow:0 0 0 9px rgba(111,207,142,0)} 100%{box-shadow:0 0 0 0 rgba(111,207,142,0)} }
+  @media (prefers-reduced-motion: reduce) { .live i { animation:none; } }
+
+  .kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:20px; }
+  @media (min-width:720px){ .kpis { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+  .kpi { background:var(--card); padding:14px 16px; }
+  .kpi .n { font-family:var(--display); font-size:28px; font-weight:700; line-height:1.1; }
+  .kpi .n small { font-size:14px; color:var(--muted); font-weight:500; margin-left:4px; }
+  .kpi .l { color:var(--muted); font-size:12px; margin-top:4px; }
+  .kpi.hero .n { color:var(--green); }
+  @media (max-width:719px){ .kpi.hero { grid-column:1 / -1; } }
+  .more { display:block; width:100%; background:none; border:none; border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:12px 16px; cursor:pointer; text-align:left; }
+  .more:hover { color:var(--ink); }
+
+  .grid { display:grid; gap:16px; margin-top:16px; }
+  @media (min-width:860px){ .grid { grid-template-columns:minmax(0,1fr) 300px; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .card-h { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 10px; }
+  .card-h h2 { font-size:14px; font-weight:600; margin:0; }
+  .card-h p { margin:2px 0 0; color:var(--muted); font-size:12px; }
+
+  .curve { padding:4px 16px 14px; }
+  .curve svg { display:block; width:100%; height:90px; }
+  .curve .empty, .empty { color:var(--muted); font-size:13px; padding:10px 16px 16px; margin:0; }
+
+  .search { margin:0 16px 10px; width:calc(100% - 32px); background:var(--card-2); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-size:14px; }
+  .search:focus { outline:none; border-color:var(--line-strong); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:right; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); padding:8px 10px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; padding-left:16px; }
+  th:last-child, td:last-child { padding-right:16px; }
+  td { text-align:right; padding:11px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr.row { cursor:pointer; }
+  tr.row:hover td { background:rgba(244,240,234,.03); }
+  tr.row td:first-child { white-space:normal; }
+  .pname { font-weight:600; }
+  .psub { display:block; color:var(--muted); font-size:12px; font-weight:400; margin-top:2px; }
+  .bar { display:block; height:3px; background:var(--card-2); border-radius:2px; margin-top:6px; overflow:hidden; max-width:160px; }
+  .bar b { display:block; height:100%; background:var(--green); }
+  .chev { display:inline-block; color:var(--faint); margin-right:6px; transition:transform .15s; }
+  tr.open .chev { transform:rotate(90deg); color:var(--ink); }
+  .hide-sm { display:none; }
+  @media (min-width:620px){ .hide-sm { display:table-cell; } }
+  tr.detail td { padding:0; background:var(--card-2); white-space:normal; text-align:left; }
+  .glist { padding:6px 16px 12px; }
+  .g { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .g:last-child { border-bottom:none; }
+  .g .nm { font-size:14px; }
+  .g .mt { color:var(--muted); font-size:12px; }
+  .chip { font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px; border:1px solid var(--line-strong); color:var(--muted); white-space:nowrap; }
+  .chip.entro { color:var(--green); border-color:rgba(111,207,142,.4); }
+  .chip.pendiente { color:var(--amber); border-color:rgba(232,180,90,.4); }
+  .chip.correo_fallo { color:var(--red); border-color:rgba(226,54,31,.5); }
+  .chip.vip { color:var(--violet); border-color:rgba(183,156,255,.45); margin-right:6px; }
+
+  .feed { padding:0 16px 8px; max-height:560px; overflow:auto; }
+  .ev { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .ev:last-child { border-bottom:none; }
+  .ev .t { color:var(--muted); font-size:12px; padding-top:1px; }
+  .ev .x { font-size:13px; }
+  .ev .x b { font-weight:600; }
+  .ev .x span { color:var(--muted); }
+  .ev.in .x b { color:var(--green); }
+
+  .login { max-width:380px; margin:14vh auto 0; text-align:center; }
+  .login p { color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; background:var(--red); color:#0A0909; border:none; border-radius:999px; font-weight:600; font-size:13px; letter-spacing:.04em; text-transform:uppercase; padding:12px 20px; text-decoration:none; margin-top:10px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <img src="/paradisio-logo.png" alt="Paradisio" width="1200" height="388" />
+    <nav><a href="/promotor?yo=1" id="mine" hidden>Mi panel</a><button type="button" id="logout" hidden>Salir</button></nav>
+  </header>
+
+  <main class="wrap">
+    <section class="login" id="v-out" hidden>
+      <h1>Panel del equipo</h1>
+      <p id="out-msg">Entra con tu usuario de promotor.</p>
+      <a class="btn" href="/promotor">Ir al login</a>
+    </section>
+
+    <section id="v-panel" hidden>
+      <div class="head">
+        <div>
+          <p class="cap" id="hello">Equipo de promotores</p>
+          <h1>Cómo va cada promotor</h1>
+        </div>
+        <span class="live" id="live"><i></i><span id="live-t">Conectando…</span></span>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="n" id="k-reg">–</div><div class="l">Registros</div></div>
+        <div class="kpi"><div class="n" id="k-qr">–</div><div class="l">QR enviados</div></div>
+        <div class="kpi"><div class="n" id="k-pend">–</div><div class="l">Pendientes de aprobar</div></div>
+        <div class="kpi"><div class="n" id="k-vip">–</div><div class="l">VIP</div></div>
+        <div class="kpi hero"><div class="n" id="k-in">–</div><div class="l" id="k-conv">Ingresaron</div></div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="card">
+            <div class="card-h"><div><h2>Ingresos por hora</h2><p>Gente que entró por promotor, cada 15 minutos.</p></div></div>
+            <div class="curve" id="curve"></div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-h"><div><h2>Promotores</h2><p>Toca uno para ver su gente.</p></div></div>
+            <input class="search" id="q" type="search" placeholder="Buscar promotor o invitado" autocomplete="off" />
+            <table>
+              <thead><tr><th>Promotor</th><th>Registros</th><th class="hide-sm">Pend.</th><th class="hide-sm">VIP</th><th>Entraron</th><th class="hide-sm">%</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <button class="more" type="button" id="more" hidden></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>Últimos movimientos</h2><p>Registros e ingresos en vivo.</p></div></div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const TOKEN_KEY = 'pd_promotor_token';
+  const REFRESH_MS = 20000;
+  const STATE = { entro:'Entró', pendiente:'Pendiente', qr_enviado:'QR enviado', correo_fallo:'Correo falló' };
+  let token = null; try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+  let data = null; const open = new Set(); let timer = null; let showZero = false;
+
+  const tz = { timeZone:'America/Lima' };
+  const hm = (iso) => { try { return new Intl.DateTimeFormat('es-PE', { ...tz, hour:'2-digit', minute:'2-digit', hour12:false }).format(new Date(iso)); } catch (e) { return ''; } };
+  const dayhm = (iso) => { try { return new Intl.DateTimeFormat('es-PE', { ...tz, day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false }).format(new Date(iso)); } catch (e) { return ''; } };
+  const ago = (iso) => {
+    if (!iso) return 'sin registros';
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'hace un momento'; if (m < 60) return 'hace ' + m + ' min';
+    const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + ' h';
+    return dayhm(iso);
+  };
+  const first = (s) => String(s || '').trim().split(/\s+/)[0] || '';
+  const shortName = (s) => { const w = String(s || '').trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[1][0] + '.' : w[0] || ''; };
+
+  function show(view){ $('v-out').hidden = view !== 'out'; $('v-panel').hidden = view !== 'panel'; $('logout').hidden = view !== 'panel'; $('mine').hidden = view !== 'panel'; }
+
+  async function load(){
+    if (!token) { show('out'); return; }
+    try {
+      const r = await fetch('/api/promotor', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token }, body: JSON.stringify({ action:'team' }) });
+      if (r.status === 401) { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} token = null; show('out'); return; }
+      if (r.status === 403) { location.replace('/promotor'); return; }
+      if (!r.ok) throw new Error();
+      data = await r.json(); render(); show('panel');
+      $('live').classList.remove('off'); $('live-t').textContent = 'En vivo · ' + hm(data.generatedAt);
+    } catch (e) {
+      $('live').classList.add('off'); $('live-t').textContent = 'Sin conexión · reintentando';
+    }
+  }
+
+  function render(){
+    const t = data.totals;
+    $('hello').textContent = 'Equipo de promotores · ' + first(data.promoter.name);
+    $('k-reg').textContent = t.registros;
+    $('k-qr').textContent = t.qrEnviados;
+    $('k-pend').textContent = t.pendientes;
+    $('k-vip').textContent = t.vip;
+    $('k-in').innerHTML = t.ingresaron + (t.registros ? '<small>' + t.conversion + '%</small>' : '');
+    $('k-conv').textContent = 'Ingresaron · ' + t.promotoresActivos + ' promotores con gente';
+    renderCurve(); renderRows(); renderFeed();
+  }
+
+  function renderCurve(){
+    const c = data.curve || [];
+    if (!c.length) { $('curve').innerHTML = '<p class="empty">Todavía no entró nadie por promotor. Aquí verás la curva de la puerta.</p>'; return; }
+    const max = Math.max(...c.map((x) => x.n)); const W = 600, H = 90, gap = 3; const bw = Math.max(4, Math.min(28, (W - gap * (c.length - 1)) / c.length));
+    const bars = c.map((x, i) => { const h = Math.max(2, Math.round((x.n / max) * (H - 18))); const xx = i * (bw + gap);
+      return '<rect x="' + xx + '" y="' + (H - 14 - h) + '" width="' + bw + '" height="' + h + '" rx="2" fill="#6FCF8E"><title>' + hm(x.at) + ' · ' + x.n + '</title></rect>'; }).join('');
+    const labels = [0, Math.floor(c.length / 2), c.length - 1].filter((v, i, a) => a.indexOf(v) === i)
+      .map((i) => '<text x="' + (i * (bw + gap)) + '" y="' + (H - 2) + '" fill="#A9A39A" font-size="10">' + hm(c[i].at) + '</text>').join('');
+    $('curve').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Ingresos cada 15 minutos">' + bars + labels + '</svg>';
+  }
+
+  function renderRows(){
+    const q = $('q').value.trim().toLowerCase();
+    const maxIn = Math.max(1, ...data.team.map((p) => p.registros));
+    const match = data.team.filter((p) => !q || p.name.toLowerCase().includes(q) || (data.guests[p.code] || []).some((g) => g.name.toLowerCase().includes(q)));
+    const zero = match.filter((p) => !p.registros);
+    const rows = (q || showZero) ? match : match.filter((p) => p.registros);
+    const more = $('more');
+    more.hidden = !!q || !zero.length;
+    more.textContent = showZero ? 'Ocultar los que no tienen registros' : 'Ver ' + zero.length + (zero.length === 1 ? ' promotor' : ' promotores') + ' sin registros todavía';
+    if (!rows.length) { $('rows').innerHTML = '<tr><td colspan="6"><p class="empty" style="padding:6px 0;">Sin resultados.</p></td></tr>'; return; }
+    $('rows').innerHTML = rows.map((p) => {
+      const isOpen = open.has(p.code) || (q && !p.name.toLowerCase().includes(q));
+      let html = '<tr class="row' + (isOpen ? ' open' : '') + '" data-code="' + esc(p.code) + '">' +
+        '<td><span class="pname"><span class="chev">›</span>' + esc(p.name) + '</span><span class="psub">' + esc(ago(p.ultimoRegistro)) + '</span>' +
+        '<span class="bar"><b style="width:' + Math.round(p.registros ? p.ingresaron / maxIn * 100 : 0) + '%"></b></span></td>' +
+        '<td>' + p.registros + '</td><td class="hide-sm">' + (p.pendientes || '–') + '</td><td class="hide-sm">' + (p.vip || '–') + '</td>' +
+        '<td><b>' + p.ingresaron + '</b></td><td class="hide-sm">' + (p.registros ? p.conversion + '%' : '–') + '</td></tr>';
+      if (isOpen) {
+        const gs = (data.guests[p.code] || []).filter((g) => !q || p.name.toLowerCase().includes(q) || g.name.toLowerCase().includes(q));
+        html += '<tr class="detail"><td colspan="6"><div class="glist">' + (gs.length ? gs.map((g) =>
+          '<div class="g"><div><div class="nm">' + esc(g.name) + '</div><div class="mt">' + (g.via === 'codigo' ? 'Con código' : 'Por su link') + ' · ' + esc(dayhm(g.registeredAt)) + (g.checkedInAt ? ' · entró ' + esc(hm(g.checkedInAt)) : '') + '</div></div>' +
+          '<div>' + (g.type === 'VIP' ? '<span class="chip vip">VIP</span>' : '') + '<span class="chip ' + esc(g.state) + '">' + esc(STATE[g.state] || g.state) + '</span></div></div>').join('')
+          : '<p class="empty" style="padding:8px 0;">Todavía nadie se registró con este promotor.</p>') + '</div></td></tr>';
+      }
+      return html;
+    }).join('');
+  }
+
+  function renderFeed(){
+    const f = data.feed || [];
+    $('feed').innerHTML = f.length ? f.map((e) => '<div class="ev' + (e.kind === 'ingreso' ? ' in' : '') + '"><div class="t">' + esc(hm(e.at)) + '</div><div class="x">' +
+      (e.kind === 'ingreso' ? '<b>Entró</b> ' : '<b>Se registró</b> ') + esc(shortName(e.guest)) + (e.type === 'VIP' ? ' · VIP' : '') + '<br><span>' + esc(e.promoter) + '</span></div></div>').join('')
+      : '<p class="empty" style="padding:10px 0;">Sin movimientos todavía.</p>';
+  }
+
+  $('rows').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.row'); if (!tr) return;
+    const c = tr.dataset.code; if (open.has(c)) open.delete(c); else open.add(c); renderRows();
+  });
+  $('more').addEventListener('click', () => { showZero = !showZero; renderRows(); });
+  $('q').addEventListener('input', () => { if (data) renderRows(); });
+  $('logout').addEventListener('click', async () => {
+    try { await fetch('/api/promotor', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token }, body: JSON.stringify({ action:'logout' }) }); } catch (e) {}
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    location.replace('/promotor');
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+  load();
+  timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+})();
+</script>
+</body>
+</html>

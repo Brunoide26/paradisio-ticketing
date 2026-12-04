@@ -102,6 +102,7 @@ module.exports = async (req, res) => {
         promoterCode: promoter ? promoter.code : null,
         instagram,
         inviteCode: invite ? invite.code : null,
+        house: !!(invite && invite.invite && invite.invite.house),
         pending: true,
         ip: getClientIp(req),
       });
@@ -118,7 +119,7 @@ module.exports = async (req, res) => {
       try { await sendTicketEmail(ticket); sent = true; } catch (err) { console.error('auto_send', ticket.id, err.message); }
     }
 
-    return res.status(200).json({ ok: true, sent, tier: isVip ? 'vip' : 'free', validityLabel: isVip ? null : PROMO_VALIDITY_LABEL });
+    return res.status(200).json({ ok: true, sent, tier: isVip ? 'vip' : 'free', validityLabel: isVip || (invite && invite.invite && invite.invite.house) ? null : PROMO_VALIDITY_LABEL });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'server_error' });

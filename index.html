@@ -564,6 +564,7 @@
     if (d.ok) {
       inviteCode = d.code;
       inviteTier = d.tier === 'vip' ? 'vip' : 'free';
+      if (d.house) { const lead = document.querySelector('#v-free .lead'); if (lead) lead.textContent = 'Free Entry. Completa tus datos tal como figuran en tu documento: te lo pedirán en la puerta.'; }
       inviteFrom = (d.promoter && d.promoter.firstName) || '';
       if (d.promoter) {
         ref = d.promoter.code;
@@ -920,6 +921,7 @@
       $('free-done-email').textContent = f.email;
       if (d.tier === 'vip') $('free-done-validity').textContent = 'VIP · entra a cualquier hora';
       else if (d.validityLabel) $('free-done-validity').textContent = 'Free Entry ' + d.validityLabel;
+      else $('free-done-validity').textContent = 'Free Entry';
       $('free-form').reset();
       if (inviteCode) { inviteCode = null; inviteTier = 'free'; $('ref-chip').classList.remove('is-on'); renderFree(); }
       go('v-free-done');

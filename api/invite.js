@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
       reason: r.reason || null,
       code: r.ok ? r.code : null,
       tier: r.ok ? r.tier : null,
+      house: !!(r.ok && r.invite && r.invite.house),
       promoter: r.promoter ? { code: r.promoter.code, firstName: r.promoter.firstName } : null,
     });
   } catch (err) {

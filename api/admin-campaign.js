@@ -1,4 +1,4 @@
-const { CAMPAIGNS, status, sendTest, sendPending, renderHtml, setList, getList } = require('../lib/campaign');
+const { CAMPAIGNS, status, sendTest, sendPending, renderHtml, setList, getList, tracking } = require('../lib/campaign');
 
 // Campañas de correo (admin). Requiere la clave del staff/admin.
 //   { passcode, action: 'status' | 'test' | 'send', campaign, to? }
@@ -11,6 +11,7 @@ module.exports = async (req, res) => {
   if (!c) return res.status(404).json({ error: 'no_campaign' });
   try {
     if (action === 'set-list') { const r = await setList(c, emails); return res.status(200).json({ ...r, ...(await status(c)) }); }
+    if (action === 'tracking') return res.status(200).json(await tracking(c));
     if (action === 'get-list') return res.status(200).json({ emails: await getList(c) });
     if (action === 'preview') return res.status(200).json({ html: renderHtml(c, { email: 'vista@previa.pe', firstName: c.kind === 'list' ? '' : 'Bruno' }) });
     if (action === 'test') return res.status(200).json(await sendTest(c, to));

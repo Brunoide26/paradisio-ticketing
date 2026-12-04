@@ -461,6 +461,18 @@
           <button class="btn btn-pink" id="camp-send-btn">Enviar a la base</button>
         </div>
         <iframe id="camp-preview" title="Vista previa del correo" style="display:none;width:100%;max-width:620px;height:900px;border:1px solid #333;border-radius:8px;margin-top:12px;background:#0A0909;"></iframe>
+        <p class="pd-eyebrow" style="margin:34px 0 10px;">Campaña de correo · Paradisio Club · 4 invitaciones (sáb 5 dic)</p>
+        <div class="hint">Pega los correos (uno por línea o separados por coma) y guarda. A cada correo le llegan 4 links de invitación VIP de la casa (a nombre de Paradisio): cada invitado se registra y recibe su QR al toque. Sin hora límite. La prueba genera tus 4 links reales para que los pruebes.</div>
+        <textarea id="club-emails" rows="5" placeholder="correo1@gmail.com&#10;correo2@gmail.com" style="width:100%;margin-top:10px;background:rgba(255,255,255,.04);color:inherit;border:1px solid #333;border-radius:6px;padding:10px;font:inherit;font-size:13px;"></textarea>
+        <div class="toolbar" style="margin-top:8px;"><button class="btn btn-ghost" id="club-save-btn">Guardar lista</button><span id="club-save-msg" style="font-size:13px;color:#888;"></span></div>
+        <p id="club-status" style="margin:10px 0;font-size:14px;">Cargando…</p>
+        <div class="toolbar">
+          <button class="btn btn-ghost" id="club-preview-btn">Ver correo</button>
+          <input type="email" id="club-test-to" placeholder="tu correo para la prueba" style="min-width:240px;" />
+          <button class="btn btn-ghost" id="club-test-btn">Mandarme prueba</button>
+          <button class="btn btn-pink" id="club-send-btn">Enviar</button>
+        </div>
+        <iframe id="club-preview" title="Vista previa del correo del Club" style="display:none;width:100%;max-width:620px;height:900px;border:1px solid #333;border-radius:8px;margin-top:12px;background:#000;"></iframe>
         <div class="table-scroll" style="margin-top:14px;">
           <table>
             <thead><tr><th>Código</th><th>Nombre</th><th>Email</th><th>Emitido</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -934,7 +946,7 @@
 
   /* ---- Campaña de correo ---- */
   async function campCall(action, extra){
-    const r = await fetch('/api/admin-campaign', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ passcode: PASSCODE, action }, extra || {})) });
+    const r = await fetch('/api/admin-campaign', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ passcode: PASSCODE, action, campaign: 'beats-2026-12-03' }, extra || {})) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     return d;
@@ -967,6 +979,52 @@
       if (d.errors.length) alert('Se cortó el envío: ' + d.errors[0] + '. Vuelve a apretar para mandar a los que faltan.');
       else alert(`Listo: ${d.sent} enviados.`);
     } catch (e) { alert('Error: ' + e.message + '. Vuelve a apretar para mandar a los que faltan.'); loadCampaign(); }
+  };
+
+  /* ---- Campaña Club: 4 invitaciones por correo ---- */
+  const CLUB = 'club-2026-12-05-invitados';
+  const clubCall = (action, extra) => campCall(action, Object.assign({ campaign: CLUB }, extra || {}));
+  function clubRender(d){
+    document.getElementById('club-status').innerHTML = `<strong>${d.total}</strong> correos en la lista · <strong>${d.sent}</strong> enviados · <strong>${d.pending}</strong> por enviar`;
+    const b = document.getElementById('club-send-btn');
+    b.disabled = !d.pending; b.textContent = d.pending ? `Enviar a ${d.pending}` : (d.total ? 'Todo enviado' : 'Enviar');
+  }
+  let clubLoaded = false;
+  async function loadClubCampaign(){
+    try {
+      clubRender(await clubCall('status'));
+      if (!clubLoaded) { const l = await clubCall('get-list'); document.getElementById('club-emails').value = (l.emails || []).join('\n'); clubLoaded = true; }
+    } catch (e) { document.getElementById('club-status').textContent = 'No se pudo cargar (' + e.message + ').'; }
+  }
+  document.getElementById('club-save-btn').onclick = async function(){
+    try {
+      const d = await clubCall('set-list', { emails: document.getElementById('club-emails').value });
+      clubRender(d);
+      document.getElementById('club-save-msg').textContent = `Guardados ${d.saved}` + (d.invalid.length ? ` · descartados (mal escritos): ${d.invalid.join(', ')}` : '');
+    } catch (e) { alert('Error: ' + e.message); }
+  };
+  document.getElementById('club-preview-btn').onclick = async function(){
+    try { const d = await clubCall('preview'); const f = document.getElementById('club-preview'); f.srcdoc = d.html; f.style.display = 'block'; } catch (e) { alert('Error: ' + e.message); }
+  };
+  document.getElementById('club-test-btn').onclick = async function(){
+    const to = document.getElementById('club-test-to').value.trim();
+    if (!to) { alert('Escribe tu correo.'); return; }
+    const btn = this; btn.disabled = true;
+    try { await clubCall('test', { to }); flash(btn, 'Prueba enviada ✓'); } catch (e) { alert('No se pudo mandar la prueba: ' + e.message); }
+    finally { btn.disabled = false; }
+  };
+  document.getElementById('club-send-btn').onclick = async function(){
+    const btn = this;
+    const n = (btn.textContent.match(/\d+/) || [''])[0];
+    if (!confirm(`¿Enviar las 4 invitaciones a ${n} correos? No se puede deshacer.`)) return;
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      let d = await clubCall('send');
+      while (!d.errors.length && d.pending && d.sentNow) d = await clubCall('send');
+      clubRender(d);
+      if (d.errors.length) alert('Se cortó el envío: ' + d.errors[0] + '. Vuelve a apretar para mandar a los que faltan.');
+      else alert(`Listo: ${d.sent} enviados.`);
+    } catch (e) { alert('Error: ' + e.message + '. Vuelve a apretar para mandar a los que faltan.'); loadClubCampaign(); }
   };
 
   /* ---- Códigos VIP por promotor ---- */
@@ -1030,6 +1088,7 @@
   function renderManualIssueLists(tickets){
     loadVipCodes();
     loadCampaign();
+    loadClubCampaign();
     const manualFree = tickets.filter(t => t.type === 'free' && t.manualIssue);
     const vipList = tickets.filter(t => t.type === 'vip');
     document.getElementById('manual-free-table-body').innerHTML = manualFree.length

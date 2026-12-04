@@ -473,6 +473,15 @@
           <button class="btn btn-pink" id="club-send-btn">Enviar</button>
         </div>
         <iframe id="club-preview" title="Vista previa del correo del Club" style="display:none;width:100%;max-width:620px;height:900px;border:1px solid #333;border-radius:8px;margin-top:12px;background:#000;"></iframe>
+        <p class="pd-eyebrow" style="margin:26px 0 10px;">Seguimiento · quién invitó a quién</p>
+        <div class="toolbar"><button class="btn btn-ghost" id="club-track-btn">Ver seguimiento</button><button class="btn btn-ghost" id="club-track-csv" disabled>Descargar CSV</button><input type="search" id="club-track-q" placeholder="Buscar correo o invitado" style="min-width:220px;" /></div>
+        <p id="club-track-sum" style="margin:10px 0;font-size:14px;"></p>
+        <div class="table-scroll" id="club-track-wrap" style="display:none;">
+          <table>
+            <thead><tr><th>Invitó (correo de la lista)</th><th>Link</th><th>Invitado</th><th>Estado</th><th>Registro</th></tr></thead>
+            <tbody id="club-track-body"></tbody>
+          </table>
+        </div>
         <div class="table-scroll" style="margin-top:14px;">
           <table>
             <thead><tr><th>Código</th><th>Nombre</th><th>Email</th><th>Emitido</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -1025,6 +1034,38 @@
       if (d.errors.length) alert('Se cortó el envío: ' + d.errors[0] + '. Vuelve a apretar para mandar a los que faltan.');
       else alert(`Listo: ${d.sent} enviados.`);
     } catch (e) { alert('Error: ' + e.message + '. Vuelve a apretar para mandar a los que faltan.'); loadClubCampaign(); }
+  };
+
+  /* ---- Seguimiento campaña Club ---- */
+  let clubTrack = null;
+  const TRACK_ST = { sin_usar:'<span class="badge badge-out">Sin usar</span>', qr_enviado:'<span class="badge badge-paid">QR enviado</span>', entro:'<span class="badge badge-in">Entró</span>', correo_fallo:'<span class="badge badge-void">Correo falló</span>', anulado:'<span class="badge badge-void">Anulado</span>' };
+  const fmtDT = (iso) => iso ? new Date(iso).toLocaleString('es-PE', { timeZone:'America/Lima', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
+  function renderClubTrack(){
+    if (!clubTrack) return;
+    const q = document.getElementById('club-track-q').value.trim().toLowerCase();
+    const t = clubTrack.totals;
+    document.getElementById('club-track-sum').innerHTML = `<strong>${t.enviados}</strong> de ${t.correos} correos enviados · <strong>${t.usados}</strong> de ${t.links} links usados · <strong>${t.correosConAlguien}</strong> personas de la lista con al menos un invitado · <strong>${t.entraron}</strong> entraron`;
+    const rows = clubTrack.rows.filter(r => !q || r.email.includes(q) || r.guests.some(g => (g.name || '').toLowerCase().includes(q) || (g.guestEmail || '').includes(q)));
+    document.getElementById('club-track-body').innerHTML = rows.map(r => {
+      const gs = r.guests.length ? r.guests : [{ code:'—', status:'sin_usar' }];
+      return gs.map((g, i) => `<tr>${i === 0 ? `<td rowspan="${gs.length}" style="vertical-align:top;">${escapeHtml(r.email)}${r.emailSent ? '' : '<br><span style="color:#888;font-size:12px;">correo no enviado</span>'}</td>` : ''}<td style="font-family:monospace;">${escapeHtml(g.code)}</td><td>${g.name ? escapeHtml(g.name) + '<br><span style="color:#888;font-size:12px;">' + escapeHtml(g.guestEmail || '') + '</span>' : '—'}</td><td>${TRACK_ST[g.status] || g.status}${g.checkedInAt ? '<br><span style="color:#888;font-size:12px;">' + fmtDT(g.checkedInAt) + '</span>' : ''}</td><td>${fmtDT(g.registeredAt)}</td></tr>`).join('');
+    }).join('') || '<tr><td colspan="5" style="text-align:center;color:#666;">Sin resultados</td></tr>';
+    document.getElementById('club-track-wrap').style.display = 'block';
+  }
+  document.getElementById('club-track-btn').onclick = async function(){
+    const btn = this; btn.disabled = true; btn.textContent = 'Cargando…';
+    try { clubTrack = await clubCall('tracking'); renderClubTrack(); document.getElementById('club-track-csv').disabled = false; }
+    catch (e) { alert('Error: ' + e.message); }
+    finally { btn.disabled = false; btn.textContent = 'Actualizar seguimiento'; }
+  };
+  document.getElementById('club-track-q').oninput = renderClubTrack;
+  document.getElementById('club-track-csv').onclick = function(){
+    if (!clubTrack) return;
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['invito', 'correo_enviado', 'link', 'invitado', 'correo_invitado', 'estado', 'registro', 'ingreso'].join(',')];
+    clubTrack.rows.forEach(r => r.guests.forEach(g => lines.push([r.email, r.emailSent ? 'si' : 'no', 'paradisioclub.com/i/' + g.code, g.name, g.guestEmail, g.status, g.registeredAt, g.checkedInAt].map(q).join(','))));
+    const blob = new Blob(['﻿' + lines.join('\n')], { type:'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'invitaciones-club-05-12.csv'; a.click();
   };
 
   /* ---- Códigos VIP por promotor ---- */

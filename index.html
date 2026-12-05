@@ -908,17 +908,22 @@
       const d = await r.json();
       if (!r.ok) {
         msg.textContent = d.error === 'already_registered'
-          ? (d.field === 'email' ? 'Ese correo ya está en la lista de esta fecha.' : 'Ese documento ya está en la lista de esta fecha.')
+          ? (d.pending
+              ? (d.field === 'email' ? 'Ese correo ya está en la lista y está pendiente de aprobación: te llegará el QR cuando se apruebe.' : 'Ese documento ya está en la lista y está pendiente de aprobación: te llegará el QR cuando se apruebe.')
+              : (d.field === 'email' ? 'Ese correo ya está en la lista de esta fecha.' : 'Ese documento ya está en la lista de esta fecha.'))
           : (SERVER_ERRORS[d.error] || 'Algo salió mal. Intenta de nuevo.');
         if (d.error === 'invalid_email') setErr($('ff-email'), 'Usa otro correo.');
         if (/^code_/.test(d.error)) { msg.textContent = INVITE_BAD[d.error.slice(5)] || INVITE_BAD.not_found; inviteCode = null; inviteTier = 'free'; renderFree(); }
         return;
       }
       const doneText = $('free-done-text');
-      doneText.innerHTML = d.sent
+      if (d.resent) {
+        doneText.innerHTML = 'Ya estabas en la lista. Te reenviamos tu QR a <strong id="free-done-email"></strong>. Revisa también Spam y Promociones.';
+        $('free-done-email').textContent = d.sentTo || f.email;
+      } else doneText.innerHTML = d.sent
         ? 'Tu QR ya está en tu correo <strong id="free-done-email"></strong>. Preséntalo en la puerta el día del evento.'
         : 'Tu invitación será aprobada y enviada días previos al evento a <strong id="free-done-email"></strong>.';
-      $('free-done-email').textContent = f.email;
+      if (!d.resent) $('free-done-email').textContent = f.email;
       if (d.tier === 'vip') $('free-done-validity').textContent = 'VIP · entra a cualquier hora';
       else if (d.validityLabel) $('free-done-validity').textContent = 'Free Entry ' + d.validityLabel;
       else $('free-done-validity').textContent = 'Free Entry';

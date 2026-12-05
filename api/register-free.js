@@ -1,5 +1,5 @@
 const {
-  createTicket, sendTicketEmail, REGISTER_MIN_AGE, calcAge, isCortesiaSoldOut, findConflictingFreeTicket, getClientIp, PROMO_VALIDITY_LABEL,
+  redis, createTicket, sendTicketEmail, REGISTER_MIN_AGE, calcAge, isCortesiaSoldOut, findConflictingFreeTicket, getClientIp, PROMO_VALIDITY_LABEL,
 } = require('../lib/tickets');
 const { validateEmail } = require('../lib/email-validation');
 const { isValidNamePart, isValidDocument } = require('../lib/identity-validation');
@@ -34,6 +34,12 @@ function cleanPhone(raw) {
 // queda a nombre del promotor dueño del código y el código se quema (un
 // código = una persona). Sin código: sólo si la lista pública está abierta
 // (botón "Abrir lista general" del admin; por defecto está cerrada).
+function maskEmail(e) {
+  const [u, d] = String(e || '').split('@');
+  if (!d) return '';
+  return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '***') + '@' + d;
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
 
@@ -79,7 +85,30 @@ module.exports = async (req, res) => {
     const conflict = (await findConflictingFreeTicket(email, dni, isVip ? 'vip' : 'promo')) || (isVip ? null : await findConflictingFreeTicket(email, dni, 'vip'));
     if (conflict) {
       const field = (conflict.email || '').trim().toLowerCase() === email ? 'email' : 'dni';
-      return res.status(409).json({ error: 'already_registered', field });
+      // Ya estaba registrado. En vez de sólo decir "ya estás", se resuelve:
+      //  - si ya tenía su QR: se le reenvía (a SU correo registrado);
+      //  - si estaba pendiente y ahora viene con link/código de promotor (o
+      //    de la casa): se aprueba y se le manda el QR (sin gastar el código);
+      //  - si estaba pendiente sin promotor: sigue pendiente de aprobación.
+      const viaPromoter = invite ? invite.promoter : (body.ref ? await resolveActivePromoter(body.ref) : null);
+      const canSend = !conflict.pending || !!viaPromoter;
+      if (canSend && conflict.email) {
+        const fresh = await redis.set('resend_qr:' + conflict.id, '1', { nx: true, ex: 600 });
+        if (fresh === 'OK') {
+          try {
+            if (conflict.pending && viaPromoter && !conflict.promoterCode) {
+              conflict.promoterCode = viaPromoter.code;
+              await redis.set('ticket:' + conflict.id, conflict);
+            }
+            await sendTicketEmail(conflict);
+          } catch (err) {
+            console.error('resend_on_conflict', conflict.id, err.message);
+            return res.status(409).json({ error: 'already_registered', field });
+          }
+        }
+        return res.status(200).json({ ok: true, sent: true, resent: true, sentTo: maskEmail(conflict.email), tier: conflict.type === 'vip' ? 'vip' : 'free', validityLabel: null });
+      }
+      return res.status(409).json({ error: 'already_registered', field, pending: !!conflict.pending });
     }
 
     // Un ref desconocido o inactivo no bloquea: queda sin promotor. Con

@@ -297,9 +297,10 @@
   function render(){
     const d = data;
     $('hello').textContent = 'Hola, ' + String(d.promoter.name || '').split(' ')[0];
-    const pct = (n) => Math.min(100, d.quota ? Math.round(n / d.quota * 100) : 0) + '%';
-    $('s-gen').innerHTML = d.generated + ' <small>/ ' + d.quota + '</small>';
-    $('s-reg').innerHTML = d.registered + ' <small>/ ' + d.quota + '</small>';
+    const pct = (n) => d.unlimited ? '0%' : Math.min(100, d.quota ? Math.round(n / d.quota * 100) : 0) + '%';
+    const of = d.unlimited ? ' <small>· sin límite</small>' : ' <small>/ ' + d.quota + '</small>';
+    $('s-gen').innerHTML = d.generated + of;
+    $('s-reg').innerHTML = d.registered + of;
     $('b-gen').style.width = pct(d.generated);
     $('b-reg').style.width = pct(d.registered);
     $('s-approved').textContent = d.approved ? d.approved + (d.approved === 1 ? ' aprobado con QR enviado.' : ' aprobados con QR enviado.') : '';
@@ -310,7 +311,7 @@
     else if (left <= 0) { btn.disabled = true; note.textContent = 'Usaste todos tus códigos. Pídenos más.'; note.classList.add('warn'); }
     else {
       btn.disabled = false;
-      note.textContent = 'Te quedan ' + left + '. Los códigos se pueden usar hasta el ' + fmt(d.deadline).replace(/\.$/, '') + '.';
+      note.textContent = (d.unlimited ? 'Sin límite de códigos' : 'Te quedan ' + left) + '. Los códigos se pueden usar hasta el ' + fmt(d.deadline).replace(/\.$/, '') + '.';
     }
     setQty(qty);
     $('ref-url').textContent = d.refLink;
@@ -341,13 +342,13 @@
     $('vipbox').hidden = !c;
     if (!c) return;
     const left = vipLeft();
-    $('vip-count').textContent = c.used + ' / ' + c.quota + ' usados';
+    $('vip-count').textContent = c.unlimited ? c.used + ' generados · sin límite' : c.used + ' / ' + c.quota + ' usados';
     const sel = $('vip-for'); const prev = sel.value;
     sel.innerHTML = c.team.map((p) => '<option value="' + esc(p.code) + '">' + esc(p.code === data.promoter.code ? p.name + ' (yo)' : p.name) + '</option>').join('');
     if (prev && c.team.some((p) => p.code === prev)) sel.value = prev;
     const btn = $('vip-btn'); const note = $('vip-note'); note.classList.remove('warn');
     if (left <= 0) { btn.disabled = true; note.textContent = 'Usaste tus ' + c.quota + ' VIP. Pídenos más.'; note.classList.add('warn'); }
-    else { btn.disabled = false; note.textContent = 'Te quedan ' + left + ' VIP.'; }
+    else { btn.disabled = false; note.textContent = c.unlimited ? 'Sin límite de VIP.' : 'Te quedan ' + left + ' VIP.'; }
     setVQty(vqty);
     $('vip-list').innerHTML = c.codes.length ? c.codes.map((v) =>
       '<div class="item"><div class="item-top"><span class="c">' + esc(v.code) + '<span class="tag-vip">VIP</span></span><span class="st st-' + esc(v.status) + '">' + esc(STATUS[v.status] || v.status) + '</span></div>' +

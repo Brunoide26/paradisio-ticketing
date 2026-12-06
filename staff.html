@@ -89,7 +89,7 @@
       <div class="stat"><div class="stat-num" id="s-paid">–</div><div class="stat-label">Pagadas</div></div>
       <div class="stat"><div class="stat-num" id="s-in">–</div><div class="stat-label">En puerta</div></div>
     </div>
-    <div class="field"><label>Clave de staff</label><input type="password" id="passcode" /></div>
+    <div class="field" id="pass-field" style="display:none;"><label>Clave de staff</label><input type="password" id="passcode" /></div>
     <label class="test-toggle"><input type="checkbox" id="test-mode" /> Modo prueba (revisa el QR sin registrar el ingreso)</label>
     <p class="test-banner">MODO PRUEBA · nadie queda registrado como ingresado</p>
 
@@ -266,7 +266,8 @@
         : (d && d.ticket ? 'Sin promotor' : '');
       if(r.status === 401){
         currentVia = '';
-        showOverlay('bad', 'Error', 'Clave incorrecta', 'Verifica la clave de staff e intenta de nuevo.');
+        document.getElementById('pass-field').style.display = '';
+        showOverlay('bad', 'Error', 'Clave incorrecta', 'Escribe la clave de staff e intenta de nuevo.');
         return;
       }
       // passcode was accepted -> remember it on this device so staff don't retype it
@@ -341,6 +342,32 @@
     container.style.display = 'block';
     scanning = true;
     document.getElementById('btn-scan').textContent = '✕ Cerrar cámara';
+    startCamera();
+  };
+
+  // La cámara arranca sola al abrir la página y se mantiene prendida toda la
+  // noche: pantalla siempre encendida, y si el celular la corta (bloqueo,
+  // otra app, error) se vuelve a prender sola.
+  let wakeLock = null;
+  async function keepAwake(){
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch(e){}
+  }
+  let restartTimer = null;
+  function scheduleRestart(ms){
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(async function(){
+      if(!scanning) return;
+      try { if(scanner) await scanner.stop(); } catch(e){}
+      scanner = null; startCamera();
+    }, ms || 1500);
+  }
+  function startCamera(){
+    const container = document.getElementById('qr-reader');
+    container.style.display = 'block';
+    scanning = true;
+    document.getElementById('btn-scan').textContent = '✕ Cerrar cámara';
+    keepAwake();
+    if (typeof Html5Qrcode === 'undefined') { scheduleRestart(1500); return; }
     scanner = new Html5Qrcode('qr-reader');
     scanner.start(
       { facingMode: 'environment' },
@@ -358,12 +385,28 @@
       },
       function(){ /* ignore per-frame scan errors */ }
     ).catch(function(err){
-      document.getElementById('result').innerHTML = '<div class="result bad">No se pudo acceder a la cámara: '+err+'</div>';
-      scanning = false;
-      container.style.display = 'none';
-      document.getElementById('btn-scan').textContent = '📷 Escanear QR con cámara';
+      document.getElementById('result').innerHTML = '<div class="result bad">No se pudo prender la cámara (' + err + '). Reintentando… Si no prende, toca "Escanear QR con cámara".</div>';
+      scheduleRestart(3000);
     });
-  };
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible') return;
+    keepAwake();
+    // Al volver a la página (desbloqueo, cambio de app), la cámara se reinicia.
+    if(scanning) scheduleRestart(400);
+  });
+  // Cada 30 s: si la cámara quedó detenida sin que nadie la cerrara, se reinicia.
+  setInterval(function(){
+    if(!scanning || !scanner || overlayAction) return;
+    try {
+      const st = scanner.getState && scanner.getState();
+      if(st === 1 /* NOT_STARTED */) scheduleRestart(100);
+      else if(st === 3 /* PAUSED */ && overlayEl.hidden) scanner.resume();
+    } catch(e){}
+  }, 30000);
+  // Arranca sola al abrir.
+  window.addEventListener('load', function(){ setTimeout(function(){ if(!scanning) startCamera(); }, 600); });
 </script>
 </body>
 </html>

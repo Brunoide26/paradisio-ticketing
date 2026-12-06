@@ -111,6 +111,9 @@ module.exports = async (req, res) => {
       return res.status(409).json({ error: 'already_registered', field, pending: !!conflict.pending });
     }
 
+    // Emisión cerrada: sólo se reenvían QRs ya existentes (arriba); nada nuevo.
+    if (require('../lib/config').emissionClosed()) return res.status(409).json({ error: 'closed' });
+
     // Un ref desconocido o inactivo no bloquea: queda sin promotor. Con
     // código, manda el promotor dueño del código.
     const promoter = invite ? invite.promoter : (body.ref ? await resolveActivePromoter(body.ref) : null);

@@ -8,9 +8,10 @@ module.exports = async (req, res) => {
 
   try {
     const { ticketId, passcode, allowExpiredCortesia, lateCharged, dryRun } = req.body || {};
-    // Noche del 5/12: el lector de la puerta funciona sin clave hasta las
-    // 7:00 a. m. del 6/12. Fuera de esa ventana pide la clave de staff (o la del CEO).
-    const openDoor = Date.now() < new Date('2026-12-06T07:00:00-05:00').getTime();
+    // Noche del sábado 19/12: el lector de la puerta funciona sin clave hasta
+    // las 7:00 a. m. del 20/12 (se cierra solo). Fuera de esa ventana pide la
+    // clave de staff (o la del CEO). Para otra noche, cambiar esta fecha.
+    const openDoor = Date.now() < new Date('2026-12-20T07:00:00-05:00').getTime();
     const validKeys = [process.env.STAFF_PASSCODE, process.env.CEO_PASSCODE].filter(Boolean);
     if (!openDoor && !validKeys.includes(passcode)) {
       return res.status(401).json({ error: 'unauthorized' });
